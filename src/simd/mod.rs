@@ -38,6 +38,8 @@ pub trait Lanes: Copy {
     fn mul(self, o: Self) -> Self;
     /// `self * b + c`, fused where the hardware supports it.
     fn mul_add(self, b: Self, c: Self) -> Self;
+    fn abs(self) -> Self;
+    fn min(self, o: Self) -> Self;
 
     fn lt(self, o: Self) -> Self::Mask;
     fn and(a: Self::Mask, b: Self::Mask) -> Self::Mask;

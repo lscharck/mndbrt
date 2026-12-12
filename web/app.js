@@ -16,6 +16,8 @@ const LOCATIONS = [
   { name: "Deep spiral", cx: -0.743643887037158, cy: 0.131825904205312, width: 2.5e-10 },
 ];
 
+const PALETTES = ["smooth", "distance", "classic", "fire", "electric", "tiles", "stalks", "mono"];
+
 const PREVIEW_QUALITY = 0.3; // image pixels per CSS pixel while moving
 const FULL_DELAY_MS = 140; // quiet time before the full-resolution render
 const MIN_REL_SCALE = 1e-15; // stop zooming here: f64 has ~16 digits
@@ -34,6 +36,7 @@ const state = {
   autoIter: true,
   palette: "smooth",
   offset: 0,
+  density: 1, // colour cycles relative to the palette default
   quality: "device",
 };
 
@@ -178,7 +181,7 @@ async function fetchFrame(q) {
   const params = new URLSearchParams({
     cx: state.cx, cy: state.cy, scale: s, w, h,
     iter: effectiveIter(), palette: state.palette, offset: state.offset,
-    session, seq: mySeq,
+    density: state.density, session, seq: mySeq,
   });
   const frame = { cx: state.cx, cy: state.cy, s, w, h, seq: mySeq, q };
   try {
@@ -248,6 +251,7 @@ function hashString() {
   const p = new URLSearchParams({
     re: state.cx, im: state.cy, w: state.scale * cssW,
     pal: state.palette, it: state.autoIter ? "auto" : state.iter, hue: state.offset,
+    dens: state.density,
   });
   return p.toString();
 }
@@ -261,10 +265,11 @@ function loadHash() {
     state.cy = im;
     state.scale = w / window.innerWidth;
   }
-  if (["distance", "smooth", "mono"].includes(p.get("pal"))) state.palette = p.get("pal");
+  if (PALETTES.includes(p.get("pal"))) state.palette = p.get("pal");
   const it = p.get("it");
   if (it && it !== "auto" && parseInt(it) > 0) { state.autoIter = false; state.iter = parseInt(it); }
   if (num("hue") !== null) state.offset = num("hue");
+  if (num("dens") > 0) state.density = num("dens");
 }
 
 function exportPng() {
@@ -276,7 +281,8 @@ function exportPng() {
   const s = (state.scale * cssW) / w;
   const params = new URLSearchParams({
     cx: state.cx, cy: state.cy, scale: s, w, h,
-    iter: effectiveIter(), palette: state.palette, offset: state.offset, ssaa: 2,
+    iter: effectiveIter(), palette: state.palette, offset: state.offset,
+    density: state.density, ssaa: 2,
   });
   toast(`Rendering ${w}×${h} with 4× supersampling…`);
   const a = document.createElement("a");
@@ -328,6 +334,18 @@ function bindUi() {
     $("offsetOut").textContent = state.offset.toFixed(2);
     viewChanged();
   };
+
+  // The slider is log2 of the density, so the middle is 1x.
+  const dens = $("density");
+  const showDens = () => { $("densityOut").textContent = state.density.toFixed(2) + "\u00d7"; };
+  dens.value = Math.log2(state.density);
+  showDens();
+  dens.oninput = () => {
+    state.density = Math.pow(2, parseFloat(dens.value));
+    showDens();
+    viewChanged();
+  };
+  dens.ondblclick = () => { dens.value = 0; dens.oninput(); };
 
   $("quality").onchange = (e) => { state.quality = e.target.value; viewChanged(); };
   $("save").onclick = exportPng;
@@ -424,6 +442,15 @@ function bindInput() {
       case "r": case "R": goTo(HOME); break;
       case "s": case "S": exportPng(); break;
       case "h": case "H": setPanel($("panel").hidden); break;
+      case "p": case "P": case "[": case "]": {
+        const back = e.key === "[" || e.key === "P";
+        const i = PALETTES.indexOf(state.palette);
+        state.palette = PALETTES[(i + (back ? -1 : 1) + PALETTES.length) % PALETTES.length];
+        $("palette").value = state.palette;
+        toast(`Palette: ${$("palette").selectedOptions[0].text}`);
+        viewChanged();
+        break;
+      }
       default: return;
     }
     e.preventDefault();

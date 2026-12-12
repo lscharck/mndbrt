@@ -25,6 +25,11 @@
       <select id="palette">
         <option value="smooth">Smooth</option>
         <option value="distance">Distance (original)</option>
+        <option value="classic">Classic</option>
+        <option value="fire">Fire</option>
+        <option value="electric">Electric</option>
+        <option value="tiles">Tiles</option>
+        <option value="stalks">Stalks (orbit trap)</option>
         <option value="mono">Mono</option>
       </select>
     </label>
@@ -38,8 +43,13 @@
     </div>
 
     <label class="field">
-      <span>Hue shift <output id="offsetOut">0.00</output></span>
+      <span>Colour shift <output id="offsetOut">0.00</output></span>
       <input id="offset" type="range" min="0" max="1" step="0.01" value="0">
+    </label>
+
+    <label class="field">
+      <span>Colour density <output id="densityOut">1.00&times;</output></span>
+      <input id="density" type="range" min="-3" max="3" step="0.05" value="0">
     </label>
 
     <label class="field">
@@ -85,6 +95,7 @@
         <li><b>Drag</b> pan</li>
         <li><b>Double-click</b> zoom in, <b>Shift</b> + double-click out</li>
         <li><b>Arrows</b> pan, <b>+ / -</b> zoom</li>
+        <li><b>P</b> / <b>Shift+P</b> next / previous palette</li>
         <li><b>R</b> reset, <b>S</b> save, <b>H</b> hide panel</li>
       </ul>
     </details>

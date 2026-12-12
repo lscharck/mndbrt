@@ -1,7 +1,7 @@
 //! Turn a view of the complex plane into an RGBA image, using every core.
 
-use crate::color::{ColorParams, Palette, Sample, colorize};
-use crate::kernel::{Row, iterate_row};
+use crate::color::{BAILOUT2, ColorParams, Palette, Sample, colorize};
+use crate::kernel::{Options, Row, iterate_row};
 use crate::simd::Backend;
 use rayon::prelude::*;
 use std::time::{Duration, Instant};
@@ -65,8 +65,10 @@ impl View {
 pub struct RenderParams {
     pub max_iter: u32,
     pub palette: Palette,
-    /// Hue shift in turns.
+    /// Colour shift in turns of the palette's cycle.
     pub offset: f64,
+    /// Colour cycling speed relative to the palette's default.
+    pub density: f64,
     /// Supersampling factor per axis (1 = off).
     pub ssaa: u32,
     pub backend: Backend,
@@ -78,6 +80,7 @@ impl Default for RenderParams {
             max_iter: 2048,
             palette: Palette::default(),
             offset: 0.0,
+            density: 1.0,
             ssaa: 1,
             backend: Backend::best(),
         }
@@ -109,8 +112,13 @@ pub fn render(
         // Measured against output pixels so the look does not change with ssaa.
         pixel_spacing: view.dre.abs(),
         offset: p.offset,
+        density: p.density,
     };
-    let bailout2 = p.palette.bailout2();
+    let opts = Options {
+        max_iter: p.max_iter,
+        bailout2: BAILOUT2,
+        trap: p.palette.needs_trap(),
+    };
     let w = fine.width as usize;
 
     let mut rgba = vec![0u8; w * fine.height as usize * 4];
@@ -126,7 +134,7 @@ pub fn render(
                     return Err(());
                 }
                 let ci = fine.im0 + y as f64 * fine.dim;
-                iterate_row(p.backend, &cr, ci, p.max_iter, bailout2, row);
+                iterate_row(p.backend, &cr, ci, opts, row);
                 for (x, px) in out.chunks_exact_mut(4).enumerate() {
                     let s = Sample {
                         n: row.n[x],
@@ -134,6 +142,7 @@ pub fn render(
                         zi: row.zi[x],
                         dzr: row.dzr[x],
                         dzi: row.dzi[x],
+                        trap: row.trap[x],
                     };
                     let [r, g, b] = colorize(&s, &colors);
                     px.copy_from_slice(&[r, g, b, 255]);

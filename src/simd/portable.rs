@@ -44,6 +44,14 @@ impl Lanes for F64x8 {
         self.mul(b).add(c)
     }
     #[inline(always)]
+    fn abs(self) -> Self {
+        F64x8(self.0.map(f64::abs))
+    }
+    #[inline(always)]
+    fn min(self, o: Self) -> Self {
+        F64x8(map2(self.0, o.0, |a, b| if a < b { a } else { b }))
+    }
+    #[inline(always)]
     fn lt(self, o: Self) -> Self::Mask {
         std::array::from_fn(|i| self.0[i] < o.0[i])
     }

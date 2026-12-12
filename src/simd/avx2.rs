@@ -72,6 +72,25 @@ impl Lanes for F64x4x2 {
         }
     }
     #[inline(always)]
+    fn abs(self) -> Self {
+        unsafe {
+            let sign = _mm256_set1_pd(-0.0);
+            F64x4x2([
+                _mm256_andnot_pd(sign, self.0[0]),
+                _mm256_andnot_pd(sign, self.0[1]),
+            ])
+        }
+    }
+    #[inline(always)]
+    fn min(self, o: Self) -> Self {
+        unsafe {
+            F64x4x2([
+                _mm256_min_pd(self.0[0], o.0[0]),
+                _mm256_min_pd(self.0[1], o.0[1]),
+            ])
+        }
+    }
+    #[inline(always)]
     fn lt(self, o: Self) -> Self::Mask {
         unsafe {
             [

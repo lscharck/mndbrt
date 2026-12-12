@@ -49,6 +49,8 @@ struct ViewQuery {
     palette: Palette,
     #[serde(default)]
     offset: f64,
+    #[serde(default = "default_density")]
+    density: f64,
     #[serde(default)]
     ssaa: Option<u32>,
     session: Option<String>,
@@ -57,6 +59,10 @@ struct ViewQuery {
 
 fn default_iter() -> u32 {
     2048
+}
+
+fn default_density() -> f64 {
+    1.0
 }
 
 impl ViewQuery {
@@ -75,6 +81,9 @@ impl ViewQuery {
         if self.w as u64 * self.h as u64 * ss * ss > max_pixels {
             return Err("image too large".into());
         }
+        if !(self.offset.is_finite() && self.density.is_finite() && self.density > 0.0) {
+            return Err("offset must be finite and density positive".into());
+        }
         if self.iter == 0 || self.iter > 10_000_000 {
             return Err("iter must be between 1 and 10000000".into());
         }
@@ -90,6 +99,7 @@ impl ViewQuery {
             max_iter: self.iter,
             palette: self.palette,
             offset: self.offset,
+            density: self.density,
             ssaa: self.ssaa.unwrap_or(1).clamp(1, 4),
             backend,
         }

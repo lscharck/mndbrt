@@ -90,6 +90,22 @@ impl Lanes for F64x2x4 {
         }
     }
     #[inline(always)]
+    fn abs(self) -> Self {
+        let s = self.0;
+        unsafe {
+            F64x2x4([
+                vabsq_f64(s[0]),
+                vabsq_f64(s[1]),
+                vabsq_f64(s[2]),
+                vabsq_f64(s[3]),
+            ])
+        }
+    }
+    #[inline(always)]
+    fn min(self, o: Self) -> Self {
+        F64x2x4(lanewise!(vminq_f64, self.0, o.0))
+    }
+    #[inline(always)]
     fn lt(self, o: Self) -> MaskX4 {
         MaskX4(lanewise!(vcltq_f64, self.0, o.0))
     }

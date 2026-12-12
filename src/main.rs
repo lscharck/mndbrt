@@ -49,6 +49,12 @@ enum Cmd {
         iter: u32,
         #[arg(long, value_enum, default_value_t = Palette::Distance)]
         palette: Palette,
+        /// Shift the palette's colours, in turns (0-1).
+        #[arg(long, default_value_t = 0.0)]
+        offset: f64,
+        /// Colour cycling speed; 2 cycles twice as fast.
+        #[arg(long, default_value_t = 1.0)]
+        density: f64,
         /// Supersampling per axis, 1-4 (2 = 4 samples per pixel).
         #[arg(long, default_value_t = 1)]
         ssaa: u32,
@@ -112,6 +118,8 @@ fn run(cli: Cli) -> Result<(), String> {
             output,
             iter,
             palette,
+            offset,
+            density,
             ssaa,
         } => {
             if width < 2 || height < 2 {
@@ -123,11 +131,15 @@ fn run(cli: Cli) -> Result<(), String> {
             if iter == 0 {
                 return Err("iter must be at least 1".into());
             }
+            if !(offset.is_finite() && density.is_finite() && density > 0.0) {
+                return Err("offset must be finite and density positive".into());
+            }
             let view = View::from_corners(x1, y1, x2, y2, width, height);
             let params = RenderParams {
                 max_iter: iter,
                 palette,
-                offset: 0.0,
+                offset,
+                density,
                 ssaa,
                 backend,
             };
