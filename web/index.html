@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>mndbrt</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <canvas id="view" tabindex="0" aria-label="Mandelbrot set view. Scroll to zoom, drag to pan."></canvas>
+
+  <aside id="panel">
+    <header>
+      <h1>mndbrt</h1>
+      <button id="collapse" class="icon" title="Hide panel (H)" aria-label="Hide panel">&#x2715;</button>
+    </header>
+
+    <label class="field">
+      <span>Location</span>
+      <select id="location"></select>
+    </label>
+
+    <label class="field">
+      <span>Palette</span>
+      <select id="palette">
+        <option value="smooth">Smooth</option>
+        <option value="distance">Distance (original)</option>
+        <option value="mono">Mono</option>
+      </select>
+    </label>
+
+    <div class="field">
+      <span>Iterations</span>
+      <div class="row">
+        <input id="iter" type="number" min="16" max="1000000" step="1" value="2048">
+        <label class="check"><input id="autoiter" type="checkbox" checked> Auto</label>
+      </div>
+    </div>
+
+    <label class="field">
+      <span>Hue shift <output id="offsetOut">0.00</output></span>
+      <input id="offset" type="range" min="0" max="1" step="0.01" value="0">
+    </label>
+
+    <label class="field">
+      <span>Resolution</span>
+      <select id="quality">
+        <option value="device">Full (Retina)</option>
+        <option value="1">Standard (1x)</option>
+        <option value="0.5">Fast (0.5x)</option>
+      </select>
+    </label>
+
+    <div class="field">
+      <span>Save PNG</span>
+      <div class="row">
+        <select id="exportSize">
+          <option value="window">Window size x2</option>
+          <option value="1920x1080">1920 x 1080</option>
+          <option value="3840x2160">3840 x 2160 (4K)</option>
+          <option value="7680x4320">7680 x 4320 (8K)</option>
+        </select>
+        <button id="save" title="Save PNG (S)">Save</button>
+      </div>
+    </div>
+
+    <div class="row buttons">
+      <button id="reset" title="Reset view (R)">Reset</button>
+      <button id="copy" title="Copy a link to this view">Copy link</button>
+    </div>
+
+    <dl id="stats">
+      <dt>Centre</dt><dd id="center"></dd>
+      <dt>Zoom</dt><dd id="zoom"></dd>
+      <dt>Cursor</dt><dd id="cursor">&ndash;</dd>
+      <dt>Render</dt><dd id="timing">&ndash;</dd>
+      <dt>Engine</dt><dd id="engine">&ndash;</dd>
+    </dl>
+    <p id="warning" hidden>Near the limit of 64-bit floating point: deeper zoom turns into blocks.</p>
+
+    <details>
+      <summary>Controls</summary>
+      <ul class="help">
+        <li><b>Scroll / pinch</b> zoom at cursor</li>
+        <li><b>Drag</b> pan</li>
+        <li><b>Double-click</b> zoom in, <b>Shift</b> + double-click out</li>
+        <li><b>Arrows</b> pan, <b>+ / -</b> zoom</li>
+        <li><b>R</b> reset, <b>S</b> save, <b>H</b> hide panel</li>
+      </ul>
+    </details>
+  </aside>
+  <button id="expand" class="icon" title="Show panel (H)" aria-label="Show panel" hidden>&#9776;</button>
+  <div id="busy" hidden></div>
+  <div id="toast" role="status" hidden></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -7,15 +7,54 @@ M = {c ∈ ℂ | lim Z_n (n -> ∞) ≠ ∞}
 - Z_o = 0 + 0i
 - Z_(n+1) = (Z_n)^2 + c
 
-## Getting Started 
-This project generates an image of the Mandelbrot set given the viewing coordinates and an image size. The program can be compiled by using cmake and make in the build directory. The program "mndbrt" can be supplied with the image coordinates from the command line. The output is a bitmap of the Mandelbrot set that can be opened and exported by most media software. A sample of what the program can produce is provided below.
+## Getting Started
+mndbrt is written in Rust. Install a toolchain with [rustup](https://rustup.rs), then build in release mode (debug builds are many times slower):
 
-<p align="center">
-  <img src="https://github.com/lscharck/mndbrt/blob/main/seahorse.jpg" width=50% height=50% />
-</p>
+```bash
+cargo build --release
+```
+
+### Interactive viewer
+```bash
+cargo run --release -- serve
+```
+Then open <http://127.0.0.1:8080>. The server listens on localhost only; `--port` and `--host` change that.
+
+- **Scroll or pinch** to zoom at the cursor, **drag** to pan, **double-click** to zoom in (**Shift** to zoom out).
+- **Arrows** pan, **+ / -** zoom, **R** resets, **S** saves a PNG, **H** hides the panel.
+- The panel picks the palette, iteration count (auto-scales with zoom by default), hue shift, resolution, preset locations and PNG export size (exports use 4x supersampling).
+- The address bar holds the current view, so a link (or **Copy link**) reopens the same spot.
+
+While you move, the page stretches the last image to the new view at once, asks for a low-resolution preview, then a full-resolution (Retina) frame once you stop. Renders for views you have already left are cancelled on the server.
+
+### Render to a file
+The original command line still works, with the image size and the top-left (x1, y1) and bottom-right (x2, y2) corners:
+```bash
+cargo run --release -- render 2560 1600 -0.7475 0.1345 -0.7395 0.1295 -o seahorse.png
+```
+Options: `-o` output file (`.ppm` writes PPM, anything else PNG), `-i` iterations (default 2048), `--palette distance|smooth|mono`, `--ssaa 2` for 2x2 supersampling.
+
+### Benchmark
+```bash
+cargo run --release -- bench
+```
+Times every kernel available on the CPU on the same view. `--threads N` and `--backend NAME` work with every subcommand.
+
+## Implementation
+- `src/kernel.rs`: the escape-time loop, `z -> z^2 + c` with its derivative `dz -> 2 z dz + 1`, written once against a small SIMD trait. It skips points in the main cardioid and period-2 bulb, and runs 8 iterations between escape checks; when a lane escapes inside such a batch, the batch is redone step by step so the result is exact.
+- `src/simd/`: the backends, each 8 `f64` lanes wide:
+  - `neon`: Apple Silicon / AArch64, four `float64x2_t` per value so the M-series' four FP pipes always have independent work, with fused multiply-add (`fmla`).
+  - `avx2`: x86-64 with AVX2 + FMA, chosen at runtime.
+  - `portable`: plain arrays for any other CPU.
+  - `scalar`: one pixel at a time, the reference the tests compare against.
+- `src/render.rs`: splits the image into rows and spreads them over all cores with [rayon](https://docs.rs/rayon) (work stealing balances fast and slow rows), plus supersampling and PNG/PPM output.
+- `src/color.rs`: the palettes. `distance` is a port of the original `put_color`.
+- `src/server.rs` and `web/`: the local viewer (axum). The page, script and styles are compiled into the binary.
+
+Zoom is limited by 64-bit floating point to about 10^14x; the viewer warns when you get close.
 
 ## Coloring Schemes ##
-Currently main uses the [distance algorithm](http://mrob.com/pub/muency/algorithms.html) adapted from the corresponding website and chromatic uses the classic escapce algorithms with a polynomail and a non-linear variant. A brief introduction to the various coloring schemes is presented below.
+The `distance` palette uses the [distance algorithm](http://mrob.com/pub/muency/algorithms.html) adapted from the corresponding website, `smooth` uses the normalized (smooth) escape count through a cosine gradient, and `mono` draws the distance estimate in black and white. A brief introduction to the various coloring schemes is presented below.
 1. Classic Escape Algorithms
 - Based on number of iterations until the point escapes the orbit
    - Black and White:
